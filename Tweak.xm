@@ -17,6 +17,8 @@
 #import <objc/runtime.h>
 #import "PSVideoSource.h"
 
+@class SBLockScreenManager;
+
 // ---------------------------------------------------------------------------
 // PSDelegateProxy: substitui os pixels e repassa tudo pro delegate real
 // ---------------------------------------------------------------------------
@@ -164,6 +166,22 @@ static UITextField *ps_field = nil;
     lastShow = now;
     if (ps_panel) { [self dismiss]; }
     UIWindow *w = [self topWindow];
+    if (!w) {
+        // nenhum window do app: cria a nossa propria (flutua sobre tudo)
+        static UIWindow *fallback = nil;
+        if (!fallback) {
+            fallback = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+            fallback.windowLevel = (UIWindowLevel)UIWindowLevelAlert + 1;
+            UIViewController *vc = [UIViewController new];
+            vc.view.backgroundColor = [UIColor clearColor];
+            vc.view.userInteractionEnabled = YES;
+            fallback.rootViewController = vc;
+            fallback.backgroundColor = [UIColor clearColor];
+        }
+        fallback.hidden = NO;
+        w = fallback;
+    }
+    UIWindow *w = [self topWindow];
     if (!w) return;
 
     CGFloat cw = 300, ch = 150;
@@ -261,6 +279,28 @@ static NSTimeInterval ps_volLast = 0;
         ps_volSeq = 0;
         [PSPanel show];
         return; // engole o 2o clique pra nao subir o volume
+    }
+    ps_volSeq = 0;
+    %orig;
+}
+
+%end
+
+// Plano C: no SpringBoard os botoes fisicos passam pelo SBLockScreenManager
+// e esse caminho abre o painel JA NA TELA INICIAL, sem precisar de app 🏠
+%hook SBLockScreenManager
+
+- (void)handleVolumeDownButtonPress {
+    ps_volSeq = 1;
+    ps_volLast = CACurrentMediaTime();
+    %orig;
+}
+
+- (void)handleVolumeUpButtonPress {
+    if (ps_volSeq == 1 && CACurrentMediaTime() - ps_volLast < 1.2) {
+        ps_volSeq = 0;
+        [PSPanel show];
+        return;
     }
     ps_volSeq = 0;
     %orig;
