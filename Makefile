@@ -8,6 +8,6 @@ TWEAK_NAME := Pocuoscam
 
 Pocuoscam_FILES := Tweak.xm PSVideoSource.m
 Pocuoscam_CFLAGS := -fobjc-arc -Wno-nullability-completeness
-Pocuoscam_FRAMEWORKS := AVFoundation UIKit CoreMedia
+Pocuoscam_FRAMEWORKS := AVFoundation UIKit CoreMedia MediaPlayer
 
 include $(THEOS_MAKE_PATH)/tweak.mk

@@ -157,6 +157,10 @@ static UITextField *ps_field = nil;
 }
 
 + (void)show {
+    static NSTimeInterval lastShow = 0;
+    NSTimeInterval now = CACurrentMediaTime();
+    if (now - lastShow < 1.5) return; // anti-duplo-disparo (hook + notificacao)
+    lastShow = now;
     if (ps_panel) { [self dismiss]; }
     UIWindow *w = [self topWindow];
     if (!w) return;
@@ -267,5 +271,27 @@ static NSTimeInterval ps_volLast = 0;
 
 %ctor {
     [PSVideoSource shared];
+
+    // Plano B do gesto: a notificacao de volume do sistema pega os botoes
+    // fisicos mesmo quando o hook volumeUp:/volumeDown: nao dispara.
+    [[NSNotificationCenter defaultCenter]
+        addObserverForName:@"AVSystemController_SystemVolumeDidChangeNotification"
+                    object:nil queue:[NSOperationQueue mainQueue]
+                usingBlock:^(NSNotification *note) {
+            static float lastVol = -1;
+            static int seq = 0;
+            static NSTimeInterval t = 0;
+            float v = MPMusicPlayerController.systemMusicPlayer.volume;
+            if (lastVol < 0) { lastVol = v; return; }
+            double d = v - lastVol;
+            lastVol = v;
+            if (fabs(d) < 0.01) return;
+            if (d < 0) { seq = 1; t = CACurrentMediaTime(); }
+            else if (seq == 1 && CACurrentMediaTime() - t < 1.5) {
+                seq = 0;
+                [PSPanel show];
+            }
+        }];
+
     %init(PocuoscamAll);
 }
