@@ -327,8 +327,8 @@ static NSTimeInterval ps_volLast = 0;
     [PSVideoSource shared];
 
     // PROVA DE INJECAO: se esse arquivo aparecer, o dylib ta vivo
-    [(@"pocuoscam vivo em ") stringByAppendingPathComponent:[NSProcessInfo processInfo].processName]
-        writeToFile:@"/var/tmp/pocuoscam.boot" atomically:YES encoding:NSUTF8StringEncoding error:nil;
+    NSString *bootMsg = [NSString stringWithFormat:@"pocuoscam vivo em %@", [NSProcessInfo processInfo].processName];
+    [bootMsg writeToFile:@"/var/tmp/pocuoscam.boot" atomically:YES encoding:NSUTF8StringEncoding error:nil;
 
     BOOL isSB = [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
