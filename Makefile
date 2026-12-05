@@ -7,7 +7,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME := Pocuoscam
 
 Pocuoscam_FILES := Tweak.xm PSVideoSource.m
-Pocuoscam_CFLAGS := -fobjc-arc
+Pocuoscam_CFLAGS := -fobjc-arc -Wno-nullability-completeness
 Pocuoscam_FRAMEWORKS := AVFoundation UIKit CoreMedia
 
 include $(THEOS_MAKE_PATH)/tweak.mk
