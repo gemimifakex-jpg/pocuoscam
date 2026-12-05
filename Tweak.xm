@@ -133,7 +133,10 @@ static UITextField *ps_field = nil;
         if (!best || win.windowLevel >= best.windowLevel) best = win;
     }
 #pragma clang diagnostic pop
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     return best ?: [UIApplication sharedApplication].keyWindow;
+#pragma clang diagnostic pop
 }
 
 + (void)dismiss {
@@ -226,7 +229,11 @@ static UITextField *ps_field = nil;
 
 %end
 
-// Gesto universal: SHAKE = proxima fonte 🐷
+// Volume ↓ e depois Volume ↑ (em 1.2s) = abre a janela flutuante 🔽🔼
+// (os botoes fisicos chegam nos metodos volumeDown:/volumeUp: do UIApplication)
+static int ps_volSeq = 0;
+static NSTimeInterval ps_volLast = 0;
+
 %hook UIApplication
 
 - (void)motionEnded:(UIEventSubtype)motion withEvent:(UIEvent *)event {
@@ -238,19 +245,19 @@ static UITextField *ps_field = nil;
     %orig;
 }
 
-// Volume ↓ e depois Volume ↑ (em 1.2s) = abre a janela flutuante 🔽🔼
-- (void)sendEvent:(UIEvent *)event {
-    static int seq = 0;
-    static NSTimeInterval last = 0;
-    if (event.subtype == UIEventSubtypeVolumeDown) {
-        seq = 1; last = CACurrentMediaTime();
-    } else if (event.subtype == UIEventSubtypeVolumeUp && seq == 1 &&
-               CACurrentMediaTime() - last < 1.2) {
-        seq = 0;
+- (void)volumeDown:(UISlider *)slider {
+    ps_volSeq = 1;
+    ps_volLast = CACurrentMediaTime();
+    %orig;
+}
+
+- (void)volumeUp:(UISlider *)slider {
+    if (ps_volSeq == 1 && CACurrentMediaTime() - ps_volLast < 1.2) {
+        ps_volSeq = 0;
         [PSPanel show];
-    } else if (event.subtype != UIEventSubtypeVolumeDown && event.subtype != UIEventSubtypeVolumeUp) {
-        seq = 0;
+        return; // engole o 2o clique pra nao subir o volume
     }
+    ps_volSeq = 0;
     %orig;
 }
 
