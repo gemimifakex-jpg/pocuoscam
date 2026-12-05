@@ -282,7 +282,11 @@ static NSTimeInterval ps_volLast = 0;
             static float lastVol = -1;
             static int seq = 0;
             static NSTimeInterval t = 0;
-            float v = MPMusicPlayerController.systemMusicPlayer.volume;
+            float v;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+            v = MPMusicPlayerController.systemMusicPlayer.volume;
+#pragma clang diagnostic pop
             if (lastVol < 0) { lastVol = v; return; }
             double d = v - lastVol;
             lastVol = v;
