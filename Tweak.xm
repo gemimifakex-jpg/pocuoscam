@@ -154,8 +154,13 @@ static UITextField *ps_field = nil;
     if (url.length > 4) {
         [PSVideoSource shared].sourceURL = url;
         [[PSVideoSource shared] setMode:PSSourceModeStream];
-        PSFlash(@"🎥 Pocuoscam conectado!\n" ) ;
+        PSFlash(@"🎥 Pocuoscam conectado!");
     }
+    [self dismiss];
+}
+
++ (void)fechar:(UIButton *)btn {
+    [ps_field resignFirstResponder];
     [self dismiss];
 }
 
@@ -219,6 +224,15 @@ static UITextField *ps_field = nil;
     ok.titleLabel.font = [UIFont boldSystemFontOfSize:15];
     [ok addTarget:self action:@selector(connect:) forControlEvents:UIControlEventTouchUpInside];
     [card addSubview:ok];
+
+    // botaozinho de fechar no cantinho
+    UIButton *x = [UIButton buttonWithType:UIButtonTypeSystem];
+    x.frame = CGRectMake(cw - 42, 6, 36, 36);
+    [x setTitle:@"✕" forState:UIControlStateNormal];
+    [x setTitleColor:[UIColor lightGrayColor] forState:UIControlStateNormal];
+    x.titleLabel.font = [UIFont boldSystemFontOfSize:17];
+    [x addTarget:self action:@selector(fechar:) forControlEvents:UIControlEventTouchUpInside];
+    [card addSubview:x];
 
     card.transform = CGAffineTransformMakeScale(0.7, 0.7);
     [w addSubview:card];
@@ -310,6 +324,15 @@ static NSTimeInterval ps_volLast = 0;
 
 %ctor {
     [PSVideoSource shared];
+
+    // AUTO-ABRIR: no SpringBoard (pos-install/respring) a janelinha flutuante
+    // aparece sozinha aos 2 segundos, sem precisar de gesto nenhum 🔽🔼
+    if ([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            [PSPanel show];
+        });
+    }
 
     // Plano B do gesto: a notificacao de volume do sistema pega os botoes
     // fisicos mesmo quando o hook volumeUp:/volumeDown: nao dispara.
