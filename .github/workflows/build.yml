@@ -6,12 +6,17 @@ jobs:
     runs-on: ubuntu-latest   # runner rapido e sempre disponivel
     steps:
       - uses: actions/checkout@v4
-      - name: Build theos tweak
+
+      - name: Prepare Theos
         uses: Randomblock1/theos-action@v1
+
+      - name: Build package
+        run: |
+          rm -f packages/* || true
+          make package FINALPACKAGE=1
+
       - name: Upload .deb
         uses: actions/upload-artifact@v4
         with:
           name: Pocuoscam-deb
-          path: |
-            **/*.deb
-            **/*.dylib
+          path: packages/*.deb
