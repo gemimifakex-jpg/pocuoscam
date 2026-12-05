@@ -24,8 +24,8 @@
         NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
         [d registerDefaults:@{ @"psMode": @(PSSourceModeLive),
                                @"psMirror": @NO,
-                               // OBS no PC sirvindo em .artifacts:8080 🎥
-                               @"psSourceURL": @"http://10.188.0.90:8080/obs.m3u8" }];
+                               // OBS → RTMP no mediamtx do PC → Pocuoscam puxa HLS 🎥
+                               @"psSourceURL": @"http://10.188.0.90:8888/live/index.m3u8" }];
         _mode = (PSSourceMode)[(NSNumber *)[d objectForKey:@"psMode"] integerValue];
         _mirror = [(NSNumber *)[d objectForKey:@"psMirror"] boolValue];
         _sourceURL = [[d stringForKey:@"psSourceURL"] copy];

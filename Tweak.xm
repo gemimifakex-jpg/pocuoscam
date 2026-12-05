@@ -108,6 +108,105 @@ static NSString *PSModeName(PSSourceMode m) {
     return @"🐷";
 }
 
+// ---------------------------------------------------------------------------
+// Janela flutuante: colar/confirmar a URL do stream (estilo LordVCAM)
+// ---------------------------------------------------------------------------
+@interface PSPanel : NSObject
++ (void)show;
+@end
+
+@implementation PSPanel
+
+static UIView *ps_panel = nil;
+static UITextField *ps_field = nil;
+
++ (UIWindow *)topWindow {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    for (UIWindow *win in UIApplication.sharedApplication.windows) {
+        if (!win.isHidden && win.alpha > 0.1 && !CGRectIsEmpty(win.frame)
+            && win.rootViewController) { continue; } // procura a de cima
+    }
+    UIWindow *best = nil;
+    for (UIWindow *win in UIApplication.sharedApplication.windows) {
+        if (win.isHidden || win.alpha <= 0.1 || CGRectIsEmpty(win.frame)) continue;
+        if (!best || win.windowLevel >= best.windowLevel) best = win;
+    }
+#pragma clang diagnostic pop
+    return best ?: [UIApplication sharedApplication].keyWindow;
+}
+
++ (void)dismiss {
+    [ps_panel.superview removeFromSuperview];
+    ps_panel = nil; ps_field = nil;
+}
+
++ (void)connect:(UIButton *)btn {
+    NSString *url = [ps_field.text stringByTrimmingCharactersInSet:
+                     [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    [ps_field resignFirstResponder];
+    if (url.length > 4) {
+        [PSVideoSource shared].sourceURL = url;
+        [[PSVideoSource shared] setMode:PSSourceModeStream];
+        PSFlash(@"🎥 Pocuoscam conectado!\n" ) ;
+    }
+    [self dismiss];
+}
+
++ (void)show {
+    if (ps_panel) { [self dismiss]; }
+    UIWindow *w = [self topWindow];
+    if (!w) return;
+
+    CGFloat cw = 300, ch = 150;
+    UIView *card = [[UIView alloc] initWithFrame:CGRectMake((CGRectGetMidX(w.bounds) - cw / 2),
+                                                             (CGRectGetMidY(w.bounds) - ch / 2), cw, ch)];
+    card.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.92];
+    card.layer.cornerRadius = 18;
+    card.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin |
+                            UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+
+    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(16, 12, cw - 32, 22)];
+    title.text = @"🐷 Pocuoscam — conectar stream";
+    title.textColor = [UIColor whiteColor];
+    title.font = [UIFont boldSystemFontOfSize:15];
+    [card addSubview:title];
+
+    UITextField *tf = [[UITextField alloc] initWithFrame:CGRectMake(16, 44, cw - 32, 36)];
+    tf.text = [PSVideoSource shared].sourceURL ?: @"rtmp://10.188.0.90:1935/live";
+    tf.placeholder = @"rtmp:// ou http:// (HLS)...";
+    tf.backgroundColor = [UIColor colorWithWhite:1 alpha:0.12];
+    tf.textColor = [UIColor whiteColor];
+    tf.tintColor = [UIColor whiteColor];
+    tf.keyboardAppearance = UIKeyboardAppearanceDark;
+    tf.font = [UIFont systemFontOfSize:13];
+    tf.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    tf.autocorrectionType = UITextAutocorrectionTypeNo;
+    tf.returnKeyType = UIReturnKeyDone;
+    [card addSubview:tf];
+    ps_field = tf;
+
+    UIButton *ok = [UIButton buttonWithType:UIButtonTypeSystem];
+    ok.frame = CGRectMake(cw / 2 - 70, 92, 140, 40);
+    ok.backgroundColor = [UIColor systemBlueColor];
+    ok.layer.cornerRadius = 12;
+    [ok setTitle:@"CONECTAR 🎥" forState:UIControlStateNormal];
+    [ok setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    ok.titleLabel.font = [UIFont boldSystemFontOfSize:15];
+    [ok addTarget:self action:@selector(connect:) forControlEvents:UIControlEventTouchUpInside];
+    [card addSubview:ok];
+
+    card.transform = CGAffineTransformMakeScale(0.7, 0.7);
+    [w addSubview:card];
+    ps_panel = card;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0), dispatch_get_main_queue(), ^{
+        [UIView animateWithDuration:0.22 animations:^{ card.transform = CGAffineTransformIdentity; }];
+        [tf becomeFirstResponder];
+    });
+}
+
+@end
+
 %group PocuoscamAll
 
 // Ponto de injeção: todo app que configurar delegate de video ganha o proxy.
@@ -135,6 +234,22 @@ static NSString *PSModeName(PSSourceMode m) {
         [[PSVideoSource shared] cycleMode];
         PSFlash(PSModeName([PSVideoSource shared].mode));
         return; // engole o shake no Pocuoscam
+    }
+    %orig;
+}
+
+// Volume ↓ e depois Volume ↑ (em 1.2s) = abre a janela flutuante 🔽🔼
+- (void)sendEvent:(UIEvent *)event {
+    static int seq = 0;
+    static NSTimeInterval last = 0;
+    if (event.subtype == UIEventSubtypeVolumeDown) {
+        seq = 1; last = CACurrentMediaTime();
+    } else if (event.subtype == UIEventSubtypeVolumeUp && seq == 1 &&
+               CACurrentMediaTime() - last < 1.2) {
+        seq = 0;
+        [PSPanel show];
+    } else if (event.subtype != UIEventSubtypeVolumeDown && event.subtype != UIEventSubtypeVolumeUp) {
+        seq = 0;
     }
     %orig;
 }
