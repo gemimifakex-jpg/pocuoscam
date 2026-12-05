@@ -181,8 +181,6 @@ static UITextField *ps_field = nil;
         fallback.hidden = NO;
         w = fallback;
     }
-    UIWindow *w = [self topWindow];
-    if (!w) return;
 
     CGFloat cw = 300, ch = 150;
     UIView *card = [[UIView alloc] initWithFrame:CGRectMake((CGRectGetMidX(w.bounds) - cw / 2),
