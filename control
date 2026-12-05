@@ -1,6 +1,6 @@
 Package: br.drael.pocuoscam
 Name: Pocuoscam
-Version: 0.5.2
+Version: 0.5.3
 Description: Camera virtual sem medo - rosto ao vivo, video da galeria ou stream do OBS (HLS). Nunca foge de proxy.
 Depends: firmware (>= 15.0), firmware (<< 27.0), ellekit
 Architecture: iphoneos-arm

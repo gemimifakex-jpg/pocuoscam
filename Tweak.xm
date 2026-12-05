@@ -324,6 +324,7 @@ static NSTimeInterval ps_volLast = 0;
 %end // group
 
 %ctor {
+    NSLog(@"🐷 POCUOSCAM ctor v0.5.3 em %@", NSBundle.mainBundle.bundleIdentifier);
     [PSVideoSource shared];
 
     // PROVA DE INJECAO: se esse arquivo aparecer, o dylib ta vivo
