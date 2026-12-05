@@ -92,8 +92,9 @@
 
     // TODO v2: espelhamento via affine transform quando mirror=YES
     CMSampleBufferRef sb = NULL;
+    CMSampleTimingInfo ti = { kCMTimeInvalid, hostTime, kCMTimeInvalid };
     CMSampleBufferCreateForImageBuffer(kCFAllocatorDefault, (CVImageBufferRef)pb, true,
-                                       NULL, NULL, NULL, hostTime, &sb);
+                                       NULL, NULL, &ti, &sb);
     CVPixelBufferRelease(pb);
     return sb; // caller libera
 }
