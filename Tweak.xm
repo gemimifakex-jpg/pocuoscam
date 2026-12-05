@@ -71,9 +71,13 @@
 static void PSFlash(NSString *msg) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *w = nil;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
         for (UIWindow *win in UIApplication.sharedApplication.windows) {
-            if (win.isWindow && !win.isHidden && win.alpha > 0.1) { w = win; break; }
+            if (!win.isHidden && win.alpha > 0.1 && !CGRectIsEmpty(win.frame)
+                && win.rootViewController) { w = win; break; }
         }
+#pragma clang diagnostic pop
         if (!w) return;
         UILabel *l = [[UILabel alloc] initWithFrame:w.bounds];
         l.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;

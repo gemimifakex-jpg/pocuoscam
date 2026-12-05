@@ -97,7 +97,7 @@
 
     if (!pb) {
         // sem frame NOVO agora: reusa o ultimo bom (OBS com jitter nao pisca)
-        if (self.lastGood && size.width > 0) return CFRetain(self.lastGood);
+        if (self.lastGood && size.width > 0) return (CMSampleBufferRef)CFRetain(self.lastGood);
         return NULL; // cai no frame da lente
     }
 
