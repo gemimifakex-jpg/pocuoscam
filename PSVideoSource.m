@@ -93,8 +93,14 @@
     // TODO v2: espelhamento via affine transform quando mirror=YES
     CMSampleBufferRef sb = NULL;
     CMSampleTimingInfo ti = { kCMTimeInvalid, hostTime, kCMTimeInvalid };
+
+    // A assinatura do SDK 16.5 tem 8 args: falta o formatDescription OBRIGATORIO.
+    CMVideoFormatDescriptionRef fd = NULL;
+    CMVideoFormatDescriptionCreateForImageBuffer(kCFAllocatorDefault, pb, &fd);
+
     CMSampleBufferCreateForImageBuffer(kCFAllocatorDefault, (CVImageBufferRef)pb, true,
-                                       NULL, NULL, &ti, &sb);
+                                       NULL, NULL, fd, &ti, &sb);
+    if (fd) CFRelease(fd);
     CVPixelBufferRelease(pb);
     return sb; // caller libera
 }
