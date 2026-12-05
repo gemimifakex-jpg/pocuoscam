@@ -3,13 +3,11 @@ on: [push, workflow_dispatch]
 
 jobs:
   deb:
-    runs-on: macos-12   # Mac da Apple na nuvem - o Xcode que falta no Windows
+    runs-on: ubuntu-latest   # runner rapido e sempre disponivel
     steps:
       - uses: actions/checkout@v4
       - name: Build theos tweak
         uses: Randomblock1/theos-action@v1
-        with:
-          theos-path: .
       - name: Upload .deb
         uses: actions/upload-artifact@v4
         with:
