@@ -24,6 +24,10 @@ typedef NS_ENUM(NSInteger, PSSourceMode) {
 - (nullable CMSampleBufferRef)currentSampleBufferForSize:(CGSize)size
                                         connectionIsFront:(BOOL)front;
 
+// Conveniencia usada pelo pump: dado o frame da lente, devolve o frame da
+// fonte com as MESMAS dimensoes (ou nil = manter o frame da lente).
+- (nullable CMSampleBufferRef)sampleBufferReplacing:(CMSampleBufferRef)lens;
+
 // Alterna modo ao toque (controle flutuante opcional)
 - (void)cycleMode;
 

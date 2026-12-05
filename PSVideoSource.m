@@ -4,6 +4,7 @@
 @interface PSVideoSource ()
 @property (nonatomic, strong) AVPlayer *player;        // video arquivo OU stream
 @property (nonatomic, strong) AVPlayerItemVideoOutput *videoOut;
+@property (nonatomic, assign) CMSampleBufferRef lastGood; // ultimo frame bom (anti-piscada)
 @end
 
 @implementation PSVideoSource
@@ -22,9 +23,12 @@
         // preferencias persistidas (sobrevivem a respring)
         NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
         [d registerDefaults:@{ @"psMode": @(PSSourceModeLive),
-                               @"psMirror": @NO }];
+                               @"psMirror": @NO,
+                               // OBS no PC sirvindo em .artifacts:8080 🎥
+                               @"psSourceURL": @"http://10.188.0.90:8080/obs.m3u8" }];
         _mode = (PSSourceMode)[(NSNumber *)[d objectForKey:@"psMode"] integerValue];
         _mirror = [(NSNumber *)[d objectForKey:@"psMirror"] boolValue];
+        _sourceURL = [[d stringForKey:@"psSourceURL"] copy];
     }
     return self;
 }
@@ -60,6 +64,7 @@
     [self.player pause];
     self.player = nil;
     self.videoOut = nil;
+    if (self.lastGood) { CFRelease(self.lastGood); self.lastGood = NULL; }
     if (_mode == PSSourceModeLive || _sourceURL.length == 0) return;
 
     NSURL *url = [NSURL fileURLWithPath:_sourceURL];
@@ -85,10 +90,16 @@
 
     CMTime hostTime = kCMTimeZero;
     CMTime itemTime = [self.videoOut itemTimeForHostTime:CACurrentMediaTime()];
-    if (![self.videoOut hasNewPixelBufferForItemTime:itemTime]) return NULL;
+    CVPixelBufferRef pb = NULL;
+    if ([self.videoOut hasNewPixelBufferForItemTime:itemTime]) {
+        pb = [self.videoOut copyPixelBufferForItemTime:itemTime itemTimeForDisplay:&hostTime];
+    }
 
-    CVPixelBufferRef pb = [self.videoOut copyPixelBufferForItemTime:itemTime itemTimeForDisplay:&hostTime];
-    if (!pb) return NULL;
+    if (!pb) {
+        // sem frame NOVO agora: reusa o ultimo bom (OBS com jitter nao pisca)
+        if (self.lastGood && size.width > 0) return CFRetain(self.lastGood);
+        return NULL; // cai no frame da lente
+    }
 
     // TODO v2: espelhamento via affine transform quando mirror=YES
     CMSampleBufferRef sb = NULL;
@@ -102,11 +113,29 @@
                                        NULL, NULL, fd, &ti, &sb);
     if (fd) CFRelease(fd);
     CVPixelBufferRelease(pb);
+
+    if (sb) {
+        if (self.lastGood) CFRelease(self.lastGood);
+        CFRetain(sb);
+        self.lastGood = sb;
+    }
     return sb; // caller libera
+}
+
+- (CMSampleBufferRef)sampleBufferReplacing:(CMSampleBufferRef)lens {
+    if (_mode == PSSourceModeLive || !self.player) return NULL;
+    CMVideoFormatDescriptionRef fd = lens ? CMSampleBufferGetFormatDescription(lens) : NULL;
+    CGSize size = CGSizeMake(0, 0);
+    if (fd) {
+        CMVideoDimensions dim = CMVideoFormatDescriptionGetDimensions(fd);
+        size = CGSizeMake(dim.width, dim.height);
+    }
+    return [self currentSampleBufferForSize:size connectionIsFront:NO];
 }
 
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+    if (self.lastGood) CFRelease(self.lastGood);
 }
 
 @end
