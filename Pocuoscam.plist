@@ -7,13 +7,7 @@
 		<key>Bundles</key>
 		<array/>
 		<key>Executables</key>
-		<array>
-			<string>VideoPlayer</string>
-			<string>Camera</string>
-			<string>SpringBoard</string>
-			<string>Photos</string>
-			<string>mediaserverd</string>
-		</array>
+		<array/>
 		<key>Modes</key>
 		<array>
 			<string>Any</string>
