@@ -166,6 +166,7 @@ static UITextField *ps_field = nil;
 
 + (void)show {
     static NSTimeInterval lastShow = 0;
+    if (ps_panel) return; // ja ta na tela
     NSTimeInterval now = CACurrentMediaTime();
     if (now - lastShow < 1.5) return; // anti-duplo-disparo (hook + notificacao)
     lastShow = now;
@@ -325,13 +326,22 @@ static NSTimeInterval ps_volLast = 0;
 %ctor {
     [PSVideoSource shared];
 
-    // AUTO-ABRIR: no SpringBoard (pos-install/respring) a janelinha flutuante
-    // aparece sozinha aos 2 segundos, sem precisar de gesto nenhum 🔽🔼
-    if ([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
-                       dispatch_get_main_queue(), ^{
-            [PSPanel show];
-        });
+    // PROVA DE INJECAO: se esse arquivo aparecer, o dylib ta vivo
+    [(@"pocuoscam vivo em ") stringByAppendingPathComponent:[NSProcessInfo processInfo].processName]
+        writeToFile:@"/var/tmp/pocuoscam.boot" atomically:YES encoding:NSUTF8StringEncoding error:nil;
+
+    BOOL isSB = [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        PSFlash([@"🐷 Pocuoscam vivo! "] ); // prova visual em QUALQUER processo
+        if (isSB) [PSPanel show];
+    });
+    if (isSB) {
+        // tecla extra: tenta de novo em 6s e 12s caso a primeira falhe
+        for (int i = 1; i <= 2; i++) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((2 + 5 * i) * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{ [PSPanel show]; });
+        }
     }
 
     // Plano B do gesto: a notificacao de volume do sistema pega os botoes
