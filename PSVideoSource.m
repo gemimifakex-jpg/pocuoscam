@@ -1,4 +1,5 @@
 #import "PSVideoSource.h"
+#import <CoreMedia/CoreMedia.h>
 
 @interface PSVideoSource ()
 @property (nonatomic, strong) AVPlayer *player;        // video arquivo OU stream
@@ -20,10 +21,10 @@
         _mirror = NO;
         // preferencias persistidas (sobrevivem a respring)
         NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-        [_d registerDefaults:@{ @"psMode": @(PSSourceModeLive),
-                                @"psMirror": @NO }];
-        _mode = (PSSourceMode)[(NSNumber *)[_d objectForKey:@"psMode"] integerValue];
-        _mirror = [(NSNumber *)[_d objectForKey:@"psMirror"] boolValue];
+        [d registerDefaults:@{ @"psMode": @(PSSourceModeLive),
+                               @"psMirror": @NO }];
+        _mode = (PSSourceMode)[(NSNumber *)[d objectForKey:@"psMode"] integerValue];
+        _mirror = [(NSNumber *)[d objectForKey:@"psMirror"] boolValue];
     }
     return self;
 }
@@ -49,6 +50,12 @@
     self.mode = (PSSourceMode)((_mode + 1) % 3);
 }
 
+// Loop infinito: volta pro comeco quando o video termina
+- (void)fc_itemEnded:(NSNotification *)n {
+    [n.object seekToTime:kCMTimeZero];
+    [self.player play]; // o porquinho não para nunca 🐷
+}
+
 - (void)rebuildPlayer {
     [self.player pause];
     self.player = nil;
@@ -66,7 +73,9 @@
     }];
     AVPlayerItem *item = [AVPlayerItem playerItemWithURL:url];
     [item addOutput:self.videoOut];
-    item.loopNumberOfTimes = 999999; // loop infinito (o porquinho não para nunca)
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(fc_itemEnded:)
+                                                 name:AVPlayerItemDidPlayToEndTimeNotification
+                                               object:item];
     self.player = [AVPlayer playerWithPlayerItem:item];
     [self.player play];
 }
@@ -83,10 +92,14 @@
 
     // TODO v2: espelhamento via affine transform quando mirror=YES
     CMSampleBufferRef sb = NULL;
-    CMSampleBufferCreateForImageBuffer(kCFAllocatorDefault, pb, true, NULL, NULL,
-                                       self.videoOut.pixelBufferInput, hostTime, &sb);
-    CVImageBufferRelease(pb);
+    CMSampleBufferCreateForImageBuffer(kCFAllocatorDefault, (CVImageBufferRef)pb, true,
+                                       NULL, NULL, NULL, hostTime, &sb);
+    CVPixelBufferRelease(pb);
     return sb; // caller libera
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
 @end
