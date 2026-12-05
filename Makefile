@@ -4,11 +4,10 @@ INSTALL_TARGET_PROCESSES = SpringBoard VideoPlayer Camera Photos
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME := FreeCam
+TWEAK_NAME := Pocuoscam
 
-FreeCam_FILES := Tweak.xm FCSources.m
-FreeCam_CFLAGS := -fobjc-arc
-FreeCam_FRAMEWORKS := AVFoundation UIKit CoreMedia
-FreeCam_PRIVATE_FRAMEWORKS :=
+Pocuoscam_FILES := Tweak.xm PSVideoSource.m
+Pocuoscam_CFLAGS := -fobjc-arc
+Pocuoscam_FRAMEWORKS := AVFoundation UIKit CoreMedia
 
 include $(THEOS_MAKE_PATH)/tweak.mk

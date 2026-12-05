@@ -1,4 +1,4 @@
-name: build-freecam
+name: build-pocuoscam
 on: [push, workflow_dispatch]
 
 jobs:
@@ -9,11 +9,11 @@ jobs:
       - name: Build theos tweak
         uses: Randomblock1/theos-action@v1
         with:
-          theos-path: freecam
+          theos-path: .
       - name: Upload .deb
         uses: actions/upload-artifact@v4
         with:
-          name: FreeCam-deb
+          name: Pocuoscam-deb
           path: |
             **/*.deb
             **/*.dylib

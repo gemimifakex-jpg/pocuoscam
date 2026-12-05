@@ -1,30 +1,30 @@
 #import <AVFoundation/AVFoundation.h>
 
-// Fontes de video do FreeCam.
+// Fontes de video do Pocuoscam 🐷📱
 // O tweak troca os frames que SAEM da lente pelos frames desta fonte.
 
-typedef NS_ENUM(NSInteger, FCBridgeSourceMode) {
-    FCBridgeSourceModeLive = 0,   // lente real (passe direto - LordVCAM modo classico)
-    FCBridgeSourceModeVideoFile,  // video da galeria em loop
-    FCBridgeSourceModeStream      // HLS/RTMP stream (ex.: OBS no PC)
+typedef NS_ENUM(NSInteger, PSSourceMode) {
+    PSSourceModeLive = 0,   // lente real (passe direto - modo LordVCAM classico)
+    PSSourceModeVideoFile,  // video da galeria em loop
+    PSSourceModeStream      // HLS/rede stream (ex.: OBS no PC)
 };
 
-@interface FCVideoSource : NSObject
+@interface PSVideoSource : NSObject
 
 + (instancetype)shared;
 
-@property (nonatomic, assign) FCBridgeSourceMode mode;
+@property (nonatomic, assign) PSSourceMode mode;
 // URL do video local (assets-library:// ou file://) ou do stream HLS
 @property (nonatomic, copy) NSString *sourceURL;
 // Espelhar horizontalmente? (a maldicao do espelho, agora opcional!)
 @property (nonatomic, assign) BOOL mirror;
 
 // Pede o frame atual como CMSampleBuffer pronto pra entrega.
-// Se nil, o tweak cai no fallback (frame da lente real).
+// Se NULL, o tweak cai no fallback (frame da lente real).
 - (nullable CMSampleBufferRef)currentSampleBufferForSize:(CGSize)size
                                         connectionIsFront:(BOOL)front;
 
-// Alterna modo ao toque (gesto/giro) - usado pelo controle flutuante opcional
+// Alterna modo ao toque (controle flutuante opcional)
 - (void)cycleMode;
 
 @end
